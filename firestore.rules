@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidMode(mode) {
+      return mode in ['ai', 'local', 'quick', 'endless'];
+    }
+
+    function isValidDifficulty(diff) {
+      return diff in ['santai', 'realistis', 'krisis'];
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['auto', 'light', 'dark'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'themeMode', 'gamesPlayed', 'gamesWon', 'bestScore', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoUrl', 'themeMode', 'gamesPlayed', 'gamesWon', 'bestScore', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.themeMode is string && isValidTheme(data.themeMode)
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000
+        && data.gamesWon is number && data.gamesWon >= 0 && data.gamesWon <= 100000
+        && data.bestScore is number && data.bestScore >= -1000000 && data.bestScore <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameSave(data) {
+      return data.keys().hasAll(['uid', 'slotVersion', 'mode', 'difficulty', 'round', 'turnCount', 'maxRounds', 'activePlayerIndex', 'phase', 'economy', 'players', 'tilesOwnership', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'slotVersion', 'mode', 'difficulty', 'round', 'turnCount', 'maxRounds', 'activePlayerIndex', 'phase', 'economy', 'players', 'tilesOwnership', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.slotVersion is number && data.slotVersion >= 1 && data.slotVersion <= 100
+        && data.mode is string && isValidMode(data.mode)
+        && data.difficulty is string && isValidDifficulty(data.difficulty)
+        && data.round is number && data.round >= 1 && data.round <= 9999
+        && data.turnCount is number && data.turnCount >= 0 && data.turnCount <= 99999
+        && data.maxRounds is number && data.maxRounds >= 0 && data.maxRounds <= 9999
+        && data.activePlayerIndex is number && data.activePlayerIndex >= 0 && data.activePlayerIndex <= 3
+        && data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 32
+        && data.economy is map && data.economy.keys().size() <= 20
+        && data.players is list && data.players.size() >= 1 && data.players.size() <= 4 && data.players[0] is map
+        && data.tilesOwnership is list && data.tilesOwnership.size() <= 36 && (data.tilesOwnership.size() == 0 || data.tilesOwnership[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'characterName', 'mode', 'difficulty', 'finalScore', 'cash', 'welfare', 'reputation', 'roundsSurvived', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'characterName', 'mode', 'difficulty', 'finalScore', 'cash', 'welfare', 'reputation', 'roundsSurvived', 'isPublic', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+        && data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 48
+        && data.mode is string && isValidMode(data.mode)
+        && data.difficulty is string && isValidDifficulty(data.difficulty)
+        && data.finalScore is number && data.finalScore >= -100000 && data.finalScore <= 5000000
+        && data.cash is number && data.cash >= -100000000 && data.cash <= 5000000000
+        && data.welfare is number && data.welfare >= 0 && data.welfare <= 100
+        && data.reputation is number && data.reputation >= 0 && data.reputation <= 100
+        && data.roundsSurvived is number && data.roundsSurvived >= 1 && data.roundsSurvived <= 9999
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['uid', 'sessionId', 'eventType', 'label', 'metricValue', 'deviceFormFactor', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'sessionId', 'eventType', 'label', 'metricValue', 'deviceFormFactor', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.sessionId is string && data.sessionId.size() >= 4 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.eventType is string && data.eventType in ['match_start', 'dice_roll', 'property_buy', 'jalur_cepat', 'jalur_resmi', 'ott_caught', 'loan_taken', 'subsidy_received', 'bankrupt', 'match_end', 'tutorial_complete']
+        && data.label is string && data.label.size() <= 80
+        && data.metricValue is number && data.metricValue >= -100000000 && data.metricValue <= 5000000000
+        && data.deviceFormFactor is string && data.deviceFormFactor in ['mobile', 'tablet', 'desktop']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII-isolated, owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Preferences or Career Stats
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'themeMode', 'gamesPlayed', 'gamesWon', 'bestScore', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+    }
+
+    // 2. Cloud Game Saves (Owner-only cross-device sync)
+    match /saves/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidGameSave(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidGameSave(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Sync Progress Snapshot
+          incoming().diff(existing()).affectedKeys().hasOnly(['slotVersion', 'mode', 'difficulty', 'round', 'turnCount', 'maxRounds', 'activePlayerIndex', 'phase', 'economy', 'players', 'tilesOwnership', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Global Real-Time Leaderboard (Public read of isPublic==true entries, verified owner create)
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isVerified()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(entryId) && existing().uid == request.auth.uid;
+    }
+
+    // 4. User Behavior Analytics (Owner-isolated read/list/create)
+    match /analytics_events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(eventId)
+        && isValidAnalyticsEvent(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

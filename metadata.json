@@ -1,0 +1,8 @@
+{
+  "name": "MONOPOLI RAKYAT: NEGERI SERBA NAIK",
+  "description": "Board game strategi ekonomi 3D berbasis giliran bertema satire sosial Indonesia: hadapi inflasi dinamis, kenaikan BBM, Jalur Khusus, utang bank, dan jaga kesejahteraan rakyat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

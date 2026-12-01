@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi dan preferensi tema/audio untuk MONOPOLI RAKYAT.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["auto", "light", "dark"]
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "gamesWon": {
+          "type": "number"
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "themeMode", "gamesPlayed", "gamesWon", "bestScore", "createdAt", "updatedAt"]
+    },
+    "GameSave": {
+      "title": "GameSave",
+      "description": "Snapshot progres permainan tersinkronisasi cloud antar perangkat menggunakan struktur native Map dan List.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotVersion": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ai", "local", "quick", "endless"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["santai", "realistis", "krisis"]
+        },
+        "round": {
+          "type": "number"
+        },
+        "turnCount": {
+          "type": "number"
+        },
+        "maxRounds": {
+          "type": "number"
+        },
+        "activePlayerIndex": {
+          "type": "number"
+        },
+        "phase": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "economy": {
+          "type": "object"
+        },
+        "players": {
+          "type": "array"
+        },
+        "tilesOwnership": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "slotVersion", "mode", "difficulty", "round", "turnCount", "maxRounds", "activePlayerIndex", "phase", "economy", "players", "tilesOwnership", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Entri papan peringkat global real-time hasil akhir pertandingan.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "characterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ai", "local", "quick", "endless"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["santai", "realistis", "krisis"]
+        },
+        "finalScore": {
+          "type": "number"
+        },
+        "cash": {
+          "type": "number"
+        },
+        "welfare": {
+          "type": "number"
+        },
+        "reputation": {
+          "type": "number"
+        },
+        "roundsSurvived": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "characterName", "mode", "difficulty", "finalScore", "cash", "welfare", "reputation", "roundsSurvived", "isPublic", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Catatan analitik perilaku gameplay pengguna (pilihan mode, Jalur Cepat vs Resmi, event ekonomi, durasi sesi).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["match_start", "dice_roll", "property_buy", "jalur_cepat", "jalur_resmi", "ott_caught", "loan_taken", "subsidy_received", "bankrupt", "match_end", "tutorial_complete"]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "metricValue": {
+          "type": "number"
+        },
+        "deviceFormFactor": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "sessionId", "eventType", "label", "metricValue", "deviceFormFactor", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat pemilik akun untuk preferensi tema, statistik karier, dan sinkronisasi."
+    },
+    "/saves/{userId}": {
+      "schema": { "$ref": "#/entities/GameSave" },
+      "description": "Slot penyimpanan cloud tunggal per pengguna untuk sinkronisasi progres antar perangkat."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Papan peringkat global real-time publik dengan verifikasi kepemilikan tulis."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Log analitik perilaku pemain terisolasi per pemilik akun."
+    }
+  }
+}
